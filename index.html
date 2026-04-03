@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Water Tank Monitor</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .brand {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+    }
+
+    .brand h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .brand p {
+      font-size: 16px;
+      opacity: 0.9;
+    }
+
+    .status-card {
+      background: white;
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      margin-bottom: 20px;
+    }
+
+    .connection-status {
+      text-align: center;
+      padding: 15px;
+      background: #e7f3ff;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-weight: 600;
+      color: #0066cc;
+    }
+
+    .connection-status.connected {
+      background: #d4edda;
+      color: #28a745;
+    }
+
+    .connection-status.error {
+      background: #f8d7da;
+      color: #dc3545;
+    }
+
+    .motor-status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .motor-badge {
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    .motor-badge.running {
+      background: #d4edda;
+      color: #28a745;
+    }
+
+    .motor-badge.stopped {
+      background: #f8d7da;
+      color: #dc3545;
+    }
+
+    .tank-section {
+      margin-bottom: 25px;
+    }
+
+    .tank-section h3 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 18px;
+    }
+
+    .level-info {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .level-bar {
+      width: 100%;
+      height: 40px;
+      background: #e9ecef;
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .level-fill {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+      font-size: 16px;
+      transition: width 0.5s ease;
+      border-radius: 20px;
+    }
+
+    .level-fill.upper {
+      background: linear-gradient(90deg, #2196F3, #1976D2);
+    }
+
+    .level-fill.lower {
+      background: linear-gradient(90deg, #FF9800, #F57C00);
+    }
+
+    .control-panel {
+      display: flex;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-success {
+      background: #28a745;
+      color: white;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .warning-text {
+      padding: 15px;
+      background: #fff3cd;
+      border-left: 4px solid #ffc107;
+      border-radius: 5px;
+      margin-top: 15px;
+      color: #856404;
+      font-size: 14px;
+    }
+
+    .info-box {
+      background: #e7f3ff;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 15px;
+      font-size: 14px;
+      color: #0066cc;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: white;
+      font-size: 18px;
+    }
+
+    .loading:after {
+      content: '...';
+      animation: dots 1.5s steps(4, end) infinite;
+    }
+
+    @keyframes dots {
+      0%, 20% { content: '.'; }
+      40% { content: '..'; }
+      60%, 100% { content: '...'; }
+    }
+
+    .last-update {
+      text-align: center;
+      color: #666;
+      font-size: 13px;
+      margin-top: 15px;
+    }
+
+    @media (max-width: 600px) {
+      .control-panel {
+        flex-direction: column;
+      }
+      
+      .brand h1 {
+        font-size: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="brand">
+      <h1>🌊 Water Tank Monitor</h1>
+      <p>ISH Engineering & Automation Technology</p>
+    </div>
+
+    <div id="loading" class="loading">
+      Connecting to cloud
+    </div>
+
+    <div class="status-card" id="dashboard" style="display: none;">
+      <div class="connection-status connected" id="connection-status">
+        ✓ Connected to Cloud
+      </div>
+
+      <div class="motor-status">
+        <div>
+          <strong style="font-size: 18px;">Motor Status</strong>
+          <div style="font-size: 14px; color: #666; margin-top: 5px;" id="timestamp">--</div>
+        </div>
+        <div class="motor-badge stopped" id="motor-status">Stopped</div>
+      </div>
+
+      <div class="tank-section">
+        <h3>Upper Tank Water Level</h3>
+        <div class="level-info">
+          <span id="upper-level-text">--</span>
+          <span id="upper-percent">0%</span>
+        </div>
+        <div class="level-bar">
+          <div class="level-fill upper" id="upper-fill" style="width: 0%">0%</div>
+        </div>
+      </div>
+
+      <div class="tank-section">
+        <h3>Lower Tank Water Level</h3>
+        <div class="level-info">
+          <span id="lower-level-text">--</span>
+          <span id="lower-percent">0%</span>
+        </div>
+        <div class="level-bar">
+          <div class="level-fill lower" id="lower-fill" style="width: 0%">0%</div>
+        </div>
+      </div>
+
+      <div class="control-panel">
+        <button class="btn btn-success" onclick="startMotor()" id="start-btn">
+          ▶ Start Motor
+        </button>
+        <button class="btn btn-danger" onclick="stopMotor()" id="stop-btn">
+          ⏹ Stop Motor
+        </button>
+      </div>
+
+      <div class="warning-text">
+        <strong>⚠️ Safety:</strong> Motor will auto-stop when upper tank is full or lower tank is empty.
+      </div>
+
+      <div class="last-update" id="last-update">
+        Last updated: --
+      </div>
+
+      <div class="info-box">
+        <strong>💡 Access from anywhere:</strong> This dashboard connects to your water tank system via Blynk Cloud. You can monitor and control from any device with internet access.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BLYNK_TOKEN = 'fEH0wsuH6wg3R93uEG1mkxLaUnB6Ls_P';
+    const BLYNK_SERVER = 'https://blynk.cloud/external/api';
+    let updateInterval = null;
+    let isConnected = false;
+
+    const levelDescriptions = [
+      'Very Low', 'Low', 'Medium', 'High', 'Full'
+    ];
+
+    // Start connection on page load
+    window.addEventListener('load', () => {
+      connectToCloud();
+    });
+
+    function connectToCloud() {
+      console.log('Connecting to Blynk Cloud...');
+      
+      fetchBlynkData()
+        .then(data => {
+          console.log('Connected successfully!', data);
+          isConnected = true;
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('dashboard').style.display = 'block';
+          updateDashboard(data);
+          startAutoUpdate();
+        })
+        .catch(error => {
+          console.error('Connection error:', error);
+          document.getElementById('loading').innerHTML = 
+            '❌ Connection Failed<br><small style="font-size: 14px;">Retrying in 5 seconds...</small>';
+          setTimeout(connectToCloud, 5000);
+        });
+    }
+
+    function fetchBlynkData() {
+      const promises = [
+        fetch(`${BLYNK_SERVER}/get?token=${BLYNK_TOKEN}&V2`).then(r => r.text()), // Upper %
+        fetch(`${BLYNK_SERVER}/get?token=${BLYNK_TOKEN}&V3`).then(r => r.text()), // Lower %
+        fetch(`${BLYNK_SERVER}/get?token=${BLYNK_TOKEN}&V4`).then(r => r.text())  // Motor status
+      ];
+
+      return Promise.all(promises)
+        .then(values => {
+          const upperPercent = parseInt(values[0]) || 0;
+          const lowerPercent = parseInt(values[1]) || 0;
+          const motorText = values[2] || 'Motor: Stopped';
+
+          return {
+            upperPercent: upperPercent,
+            lowerPercent: lowerPercent,
+            upperLevel: Math.floor(upperPercent / 20),
+            lowerLevel: Math.floor(lowerPercent / 20),
+            motor: motorText.includes('Running') ? 'Running' : 'Stopped',
+            motorText: motorText,
+            time: new Date().toLocaleString()
+          };
+        });
+    }
+
+    function updateDashboard(data) {
+      // Update connection status
+      const connStatus = document.getElementById('connection-status');
+      if (isConnected) {
+        connStatus.className = 'connection-status connected';
+        connStatus.textContent = '✓ Connected to Cloud';
+      }
+
+      // Update motor status
+      const motorBadge = document.getElementById('motor-status');
+      if (data.motor === 'Running') {
+        motorBadge.textContent = 'Running';
+        motorBadge.className = 'motor-badge running';
+      } else {
+        motorBadge.textContent = 'Stopped';
+        motorBadge.className = 'motor-badge stopped';
+      }
+
+      // Update timestamp
+      document.getElementById('timestamp').textContent = data.time;
+
+      // Update upper tank
+      const upperFill = document.getElementById('upper-fill');
+      upperFill.style.width = data.upperPercent + '%';
+      upperFill.textContent = data.upperPercent + '%';
+      document.getElementById('upper-percent').textContent = data.upperPercent + '%';
+      document.getElementById('upper-level-text').textContent = levelDescriptions[data.upperLevel] || 'Unknown';
+
+      // Update lower tank
+      const lowerFill = document.getElementById('lower-fill');
+      lowerFill.style.width = data.lowerPercent + '%';
+      lowerFill.textContent = data.lowerPercent + '%';
+      document.getElementById('lower-percent').textContent = data.lowerPercent + '%';
+      document.getElementById('lower-level-text').textContent = levelDescriptions[data.lowerLevel] || 'Unknown';
+
+      // Update last update time
+      document.getElementById('last-update').textContent = 
+        'Last updated: ' + new Date().toLocaleTimeString();
+    }
+
+    function startAutoUpdate() {
+      // Clear any existing interval
+      if (updateInterval) {
+        clearInterval(updateInterval);
+      }
+
+      // Update every 3 seconds
+      updateInterval = setInterval(() => {
+        fetchBlynkData()
+          .then(data => {
+            updateDashboard(data);
+            // Reset connection status if it was in error
+            if (!isConnected) {
+              isConnected = true;
+              const connStatus = document.getElementById('connection-status');
+              connStatus.className = 'connection-status connected';
+              connStatus.textContent = '✓ Connected to Cloud';
+            }
+          })
+          .catch(error => {
+            console.error('Update error:', error);
+            isConnected = false;
+            const connStatus = document.getElementById('connection-status');
+            connStatus.className = 'connection-status error';
+            connStatus.textContent = '⚠ Connection Lost - Retrying...';
+          });
+      }, 3000);
+    }
+
+    function startMotor() {
+      const btn = document.getElementById('start-btn');
+      btn.disabled = true;
+      btn.textContent = 'Starting...';
+
+      fetch(`${BLYNK_SERVER}/update?token=${BLYNK_TOKEN}&V0=1`)
+        .then(() => {
+          console.log('Start command sent');
+          // Reset button state after 1 second
+          setTimeout(() => {
+            fetch(`${BLYNK_SERVER}/update?token=${BLYNK_TOKEN}&V0=0`);
+            btn.disabled = false;
+            btn.textContent = '▶ Start Motor';
+          }, 1000);
+          
+          // Force immediate update
+          setTimeout(() => {
+            fetchBlynkData().then(updateDashboard);
+          }, 1500);
+        })
+        .catch(error => {
+          console.error('Start error:', error);
+          alert('Failed to start motor. Please try again.');
+          btn.disabled = false;
+          btn.textContent = '▶ Start Motor';
+        });
+    }
+
+    function stopMotor() {
+      const btn = document.getElementById('stop-btn');
+      btn.disabled = true;
+      btn.textContent = 'Stopping...';
+
+      fetch(`${BLYNK_SERVER}/update?token=${BLYNK_TOKEN}&V1=1`)
+        .then(() => {
+          console.log('Stop command sent');
+          // Reset button state after 1 second
+          setTimeout(() => {
+            fetch(`${BLYNK_SERVER}/update?token=${BLYNK_TOKEN}&V1=0`);
+            btn.disabled = false;
+            btn.textContent = '⏹ Stop Motor';
+          }, 1000);
+          
+          // Force immediate update
+          setTimeout(() => {
+            fetchBlynkData().then(updateDashboard);
+          }, 1500);
+        })
+        .catch(error => {
+          console.error('Stop error:', error);
+          alert('Failed to stop motor. Please try again.');
+          btn.disabled = false;
+          btn.textContent = '⏹ Stop Motor';
+        });
+    }
+
+    // Handle page visibility changes
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        // Page is hidden, pause updates
+        if (updateInterval) {
+          clearInterval(updateInterval);
+        }
+      } else {
+        // Page is visible again, resume updates
+        fetchBlynkData().then(updateDashboard);
+        startAutoUpdate();
+      }
+    });
+  </script>
+</body>
+</html>
